@@ -170,6 +170,38 @@ body {
 		snd.plays++;
 		return 1;
 	};
+	// A looping sound for as long as a hero casts (sfx.gd hold / let_go).
+	var holds = {};
+	snd.hold = function (key, name, pitch, volume) {
+		var c = snd.ctx, h = holds[key];
+		if (!c || !snd.buffers[name]) { return 0; }
+		if (h && (h.c !== c || h.name !== name)) { snd.letGo(key); h = null; }
+		if (!h) {
+			var s = c.createBufferSource();
+			s.buffer = snd.buffers[name];
+			s.loop = true;
+			var g = c.createGain();
+			g.gain.value = 0;
+			s.connect(g);
+			g.connect(snd.out);
+			s.start(0);
+			h = holds[key] = { s: s, g: g, c: c, name: name };
+		}
+		h.s.playbackRate.setTargetAtTime(pitch, c.currentTime, 0.03);
+		h.g.gain.setTargetAtTime(volume, c.currentTime, 0.03);
+		return 1;
+	};
+	snd.letGo = function (key) {
+		var h = holds[key];
+		if (!h) { return 0; }
+		delete holds[key];
+		try {
+			h.g.gain.setTargetAtTime(0, h.c.currentTime, 0.02);
+			h.s.stop(h.c.currentTime + 0.12);
+		} catch (e) {}
+		return 1;
+	};
+	snd.holding = function () { return Object.keys(holds).join(','); };
 	// Background music (v2.22). scripts/music.gd hands each track over once (an
 	// .m4a file as base64, decoded by the browser) and asks for it by name. The
 	// file holds the loop with 2 s of its own end before it and 2 s of its start
@@ -334,7 +366,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7763696,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9039964,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
